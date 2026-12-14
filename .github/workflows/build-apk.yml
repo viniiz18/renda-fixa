@@ -1,0 +1,32 @@
+name: Gerar APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm install
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk renda-fixa.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renda-fixa
+          path: renda-fixa.apk
+      - run: gh release create "v1.0.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" renda-fixa.apk --title "Renda Fixa ${GITHUB_RUN_NUMBER}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
