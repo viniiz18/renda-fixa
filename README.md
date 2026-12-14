@@ -1,1 +1,2 @@
-Calculadora de investimentos para Android.
+# Renda Fixa
+Envie os arquivos preservando as pastas para a branch main. Pelo navegador, envie package.json, capacitor.config.json e README.md na raiz; crie www/index.html e .github/workflows/build-apk.yml pelo botão Add file > Create new file, copiando o conteúdo correspondente. Em Actions acompanhe Gerar APK. Em Releases baixe renda-fixa.apk. Autorize instalação de fontes desconhecidas apenas para o navegador usado. APK de teste com assinatura debug; atualizações podem exigir desinstalação. Taxas oficiais via SGS/BCB; sem dados válidos, informe taxas manualmente. Simulação com dias úteis aproximados, sem IOF ou custódia.
