@@ -1,9 +1,25 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Renda Fixa</title><style>
 :root{color-scheme:dark;--bg:#0b1017;--card:#141e29;--ink:#f0f5fa;--muted:#9caebe;--line:#293847;--green:#43e6a8}body.light{color-scheme:light;--bg:#edf3f3;--card:white;--ink:#172a30;--muted:#526a74;--line:#d6e2e5;--green:#087c58}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}main{max-width:540px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font-size:25px;letter-spacing:-1px;margin:0}h2{font-size:17px;margin:24px 0 12px}small,label,.muted{color:var(--muted);font-size:12px}button,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:10px;min-width:0}button{cursor:pointer}input,select{width:100%}label{display:block;margin-bottom:6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.quote,.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}.quote{padding:12px 9px}.quote b{display:block;font-size:20px;margin:7px 0}.hero{background:radial-gradient(circle at 100% 0,#24775c,transparent 60%),linear-gradient(135deg,#124b3b,#092c28);color:white;border:1px solid #387b63;border-radius:24px;padding:23px;margin-top:18px}.hero small{color:#b8dace}.balance{font-size:clamp(26px,8vw,39px);font-weight:750;letter-spacing:-1.5px;margin:12px 0;overflow-wrap:anywhere}.gain{color:#83f7c7}.hero .grid{border-top:1px solid #ffffff30;padding-top:16px;margin-top:20px}.hero strong{display:block;margin-top:6px}.presets{display:flex;gap:5px;margin:9px 0 15px}.presets button{flex:1;padding:5px;font-size:12px}.detail{padding:12px 0;border-bottom:1px solid var(--line)}.detail:last-child{border:0}.detail span{color:var(--muted)}footer{font-size:11px;color:var(--muted);line-height:1.6;margin-top:20px}#status{margin-top:10px;line-height:1.5}svg{width:100%;height:auto}.accent{color:var(--green)}
-summary{cursor:pointer;color:var(--green);padding:14px 0}#breakdown{max-height:290px;overflow:auto}#start{margin-bottom:14px}</style><main><header><div><h1>renda<span class="accent">.</span>fixa</h1><small>SIMULADOR DE INVESTIMENTOS</small></div><button id="theme" aria-label="Alternar tema">◐</button></header><h2>Indicadores econômicos</h2><div class="quotes" id="quotes"></div><div class="row"><small id="status">Consultando Banco Central…</small><button id="refresh" aria-label="Atualizar taxas">↻</button></div><section class="hero"><small>Patrimônio líquido projetado</small><div class="balance" id="balance">—</div><div class="gain" id="gain">—</div><div class="grid"><div><small>Capital investido</small><strong id="invested">—</strong></div><div><small>Retorno líquido anual</small><strong id="annual">—</strong></div></div></section><h2>01 · Simule seu investimento</h2><section class="panel"><label for="type">Produto</label><select id="type"><option value="cdb">CDB / RDB</option><option value="lci">LCI / LCA</option><option value="selic">Tesouro Selic</option><option value="pre">Prefixado</option><option value="ipca">IPCA+</option></select><div class="grid" style="margin-top:16px"><div><label>Valor inicial (R$)</label><input id="initial" inputmode="decimal" value="10000"></div><div><label>Aporte mensal (R$)</label><input id="monthly" inputmode="decimal" value="500"></div><div><label>Prazo</label><input id="duration" inputmode="numeric" value="12"></div><div><label>Unidade</label><select id="unit"><option value="d">Dias</option><option value="m" selected>Meses</option><option value="y">Anos</option></select></div></div><div class="presets">
-<button data-n="1" data-u="d">1 dia</button><button data-n="1" data-u="m">1 mês</button><button data-n="6" data-u="m">6 meses</button><button data-n="1" data-u="y">1 ano</button><button data-n="5" data-u="y">5 anos</button></div><label for="start">Data inicial</label><input type="date" id="start" min="2001-01-01" max="2099-12-31"><div class="grid"><div><label id="rateLabel">
-% do CDI</label><input id="rate" inputmode="decimal" value="110"></div><div id="baseBox"><label id="baseLabel">CDI anual (%)</label><input id="base" inputmode="decimal" placeholder="Aguardando taxa"></div></div><small id="error" role="status"></small></section><h2>02 · Evolução patrimonial</h2><section class="panel"><svg id="chart" viewBox="0 0 320 150" aria-label="Evolução do saldo"></svg><small><span class="accent">● Saldo líquido</span>　○ Capital investido</small></section><h2>03 · Detalhamento</h2><section class="panel" ><div id="details"></div><details id="calendar" hidden><summary>Dias úteis por mês</summary><small>Somente o período simulado, incluindo a data inicial e excluindo a final.</small><div id="breakdown"></div></details></section><footer>Projeção com taxas constantes e base anual de 252 dias úteis. Exclui fins de semana e feriados nacionais do calendário ANBIMA. A data inicial não altera as taxas consultadas. IR regressivo por aporte; LCI/LCA considerada isenta para pessoa física. Não inclui IOF, custódia ou marcação a mercado. Fonte: Banco Central, SGS.</footer></main><script>
-const $=id=>document.getElementById(id), money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), pct=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2,minimumFractionDigits:2})+'%', series={cdi:4389,selic:432,ipca:433,ipca12:13522};let quotes={},manual=false,busy=false;try{quotes=JSON.parse(localStorage.getItem('quotes'))||{}}catch{};const names={cdi:'CDI',selic:'SELIC',ipca:'IPCA'};function valid(q){if(!q||!Number.isFinite(q.value)||typeof q.date!=='string')return false;return dateValue(q.date)>0}function dateValue(s){if(!/^\d{2}\/\d{2}\/\d{4}$/.test(s))return 0;let [d,m,y]=s.split('/').map(Number),dt=new Date(y,m-1,d);return dt.getDate()===d&&dt.getMonth()===m-1&&dt.getFullYear()===y&&dt<=new Date()?+dt:0}const states={};function show(){ $('quotes').innerHTML=Object.keys(names).map(k=>`<div class="quote"><small>${names[k]} · ${k==='ipca'?'mês':'ano'}</small><b>${valid(quotes[k])?pct(quotes[k].value):'—'}</b><small>${valid(quotes[k])?quotes[k].date:'Sem dados'}<br>${states[k]==='online'?'Online':valid(quotes[k])?'Cache':'Indisponível'}</small></div>`).join('');if(!manual){let q=quotes[key()];$('base').value=valid(q)?String(q.value).replace('.',','):''}calc()}function key(){return ({cdb:'cdi',lci:'cdi',selic:'selic',ipca:'ipca12'})[$('type').value]}async function refresh(){if(busy)return;busy=true;$('status').textContent='Consultando Banco Central…';let ok=0,errors=[];const fmt=d=>d.toLocaleDateString('pt-BR'),today=new Date(),from=new Date(today);from.setDate(from.getDate()-120);await Promise.all(Object.entries(series).map(async ([k,id])=>{try{let url=`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${id}/dados?formato=json&dataInicial=${fmt(from)}&dataFinal=${fmt(today)}`,native=window.Capacitor?.Plugins?.CapacitorHttp;let data;if(native){let r=await native.get({url,connectTimeout:12000,readTimeout:12000});if(r.status!==200)throw Error('HTTP '+r.status);data=typeof r.data==='string'?JSON.parse(r.data):r.data}else{let r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);data=await r.json()}if(!Array.isArray(data))throw Error('Resposta inválida');let q=data.filter(q=>q&&dateValue(q.data)&&String(q.valor??'').trim()!==''&&Number.isFinite(Number(q.valor))).sort((a,b)=>dateValue(b.data)-dateValue(a.data))[0];if(!q)throw Error('Sem registro válido');quotes[k]={value:Number(q.valor),date:q.data};states[k]='online';ok++}catch(e){states[k]='cache';errors.push((names[k]||'IPCA 12m')+': '+(e.message||'Falha na consulta'))}}));try{localStorage.setItem('quotes',JSON.stringify(quotes))}catch{};$('status').textContent=(ok===4?'Banco Central · consulta concluída':ok?'Atualização parcial':'Consulta indisponível')+' · '+new Date().toLocaleString('pt-BR')+(errors.length?' · '+errors.join('; '):'');busy=false;show()}
+summary{cursor:pointer;color:var(--green);padding:14px 0}#breakdown{max-height:290px;overflow:auto}#start{margin-bottom:14px}[hidden]{display:none!important}
+#savings small,#firstHint{display:block;line-height:1.5;margin:9px 0}
+#sources{overflow-wrap:anywhere}
+#payments{max-height:300px;overflow:auto}
+#firstHint{color:var(--green)}
+#autoRates{font-size:13px;padding:6px 12px;min-height:36px}
+.detail b{text-align:right;overflow-wrap:anywhere}
+</style><main><header><div><h1>renda<span class="accent">.</span>fixa</h1><small>SIMULADOR DE INVESTIMENTOS</small></div><button id="theme" aria-label="Alternar tema">◐</button></header><h2>Indicadores econômicos</h2><div class="quotes" id="quotes"></div><div class="row"><small id="status">Consultando Banco Central…</small><button id="refresh" aria-label="Atualizar taxas">↻</button></div><section class="hero"><small>Patrimônio líquido projetado</small><div class="balance" id="balance">—</div><div class="gain" id="gain">—</div><div class="grid"><div><small>Capital investido</small><strong id="invested">—</strong></div><div><small>Retorno líquido anual</small><strong id="annual">—</strong></div></div></section><h2>01 · Simule seu investimento</h2><section class="panel"><label for="type">Produto</label><select id="type"><option value="cdb">CDB / RDB</option><option value="lci">LCI / LCA</option><option value="poup">Poupança · Pessoa física</option><option value="selic">Tesouro Selic</option><option value="pre">Prefixado</option><option value="ipca">IPCA+</option></select><div class="grid" style="margin-top:16px"><div><label>Valor inicial (R$)</label><input id="initial" inputmode="decimal" value="10000"></div><div><label>Aporte mensal (R$)</label><input id="monthly" inputmode="decimal" value="0"></div><div><label>Prazo</label><input id="duration" inputmode="numeric" value="12"></div><div><label>Unidade</label><select id="unit"><option value="d">Dias</option><option value="m" selected>Meses</option><option value="y">Anos</option></select></div></div><div class="presets">
+<button data-n="1" data-u="d">1 dia</button><button data-n="1" data-u="m">1 mês</button><button data-n="6" data-u="m">6 meses</button><button data-n="1" data-u="y">1 ano</button><button data-n="5" data-u="y">5 anos</button></div><label for="start">Data inicial</label><input type="date" id="start" min="2001-01-01" max="2099-12-31"><div id="savings" hidden>
+<label for="legacy">Origem do saldo inicial</label>
+<select id="legacy"><option value="auto">Pela data inicial</option><option value="old">Saldo anterior a 04/05/2012</option></select>
+<small>Para um saldo existente, use a última data de aniversário como início e o saldo nessa data. Simule separadamente valores com aniversários diferentes. Para depósitos dos dias 29 a 31, a contagem começa no dia 1º seguinte.</small>
+<div class="grid"><div><label for="target">Meta Selic (% a.a.)</label><input id="target" inputmode="decimal" placeholder="Informe a taxa"></div>
+<div><label for="tr">TR mensal (%)</label><input id="tr" inputmode="decimal" placeholder="Informe a TR"></div></div>
+<small id="sources"></small><button id="autoRates">Usar taxas do Banco Central</button>
+<small>Projeção com taxas constantes e sem saques. A TR varia pela data-base. Confira no extrato a taxa de cada período.</small>
+<small id="firstHint"></small></div>
+<div class="grid" id="regular"><div><label id="rateLabel">
+% do CDI</label><input id="rate" inputmode="decimal" value="110"></div><div id="baseBox"><label id="baseLabel">CDI anual (%)</label><input id="base" inputmode="decimal" placeholder="Aguardando taxa"></div></div><small id="error" role="status"></small></section><h2>02 · Evolução patrimonial</h2><section class="panel"><svg id="chart" viewBox="0 0 320 150" aria-label="Evolução do saldo"></svg><small><span class="accent">● Saldo líquido</span>　○ Capital investido</small></section><h2>03 · Detalhamento</h2><section class="panel" ><div id="details"></div><details id="savingsList" hidden><summary>Rendimentos por aniversário</summary><small>Juros estimados de todos os depósitos com crédito na mesma data.</small><div id="payments"></div></details><details id="calendar" hidden><summary>Dias úteis por mês</summary><small>Somente o período simulado, incluindo a data inicial e excluindo a final.</small><div id="breakdown"></div></details></section><footer id="savingsNote" hidden>Poupança de pessoa física, isenta de IR. A TR é combinada com 0,5% ao mês ou, para depósitos desde 04/05/2012 com Selic até 8,5% ao ano, com 70% da meta anual convertidos em taxa mensal. O gráfico considera o aniversário, mesmo que o banco lance o crédito no próximo dia útil. A projeção usa as taxas exibidas para todo o prazo, sem reconstruir o histórico. Fonte das taxas automáticas: BCB, SGS 432 e 226.</footer><footer id="regularNote">Projeção com taxas constantes e base anual de 252 dias úteis. Exclui fins de semana e feriados nacionais do calendário ANBIMA. A data inicial não altera as taxas consultadas. IR regressivo por aporte; LCI/LCA considerada isenta para pessoa física. Não inclui IOF, custódia ou marcação a mercado. Fonte: Banco Central, SGS.</footer></main><script>
+const $=id=>document.getElementById(id), money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), pct=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2,minimumFractionDigits:2})+'%', series={cdi:4389,selic:432,ipca:433,ipca12:13522,tr:226};let quotes={},manual=false,busy=false;try{quotes=JSON.parse(localStorage.getItem('quotes'))||{}}catch{};const names={cdi:'CDI',selic:'SELIC',ipca:'IPCA'};function valid(q){if(!q||!Number.isFinite(q.value)||typeof q.date!=='string')return false;return dateValue(q.date)>0}function dateValue(s){if(!/^\d{2}\/\d{2}\/\d{4}$/.test(s))return 0;let [d,m,y]=s.split('/').map(Number),dt=new Date(y,m-1,d);return dt.getDate()===d&&dt.getMonth()===m-1&&dt.getFullYear()===y&&dt<=new Date()?+dt:0}const states={};function show(){fillSavings(); $('quotes').innerHTML=Object.keys(names).map(k=>`<div class="quote"><small>${names[k]} · ${k==='ipca'?'mês':'ano'}</small><b>${valid(quotes[k])?pct(quotes[k].value):'—'}</b><small>${valid(quotes[k])?quotes[k].date:'Sem dados'}<br>${states[k]==='online'?'Online':valid(quotes[k])?'Cache':'Indisponível'}</small></div>`).join('');if(!manual){let q=quotes[key()];$('base').value=valid(q)?String(q.value).replace('.',','):''}calc()}function key(){return ({cdb:'cdi',lci:'cdi',selic:'selic',ipca:'ipca12'})[$('type').value]}async function refresh(){if(busy)return;busy=true;$('status').textContent='Consultando Banco Central…';let ok=0,errors=[];const fmt=d=>d.toLocaleDateString('pt-BR'),today=new Date(),from=new Date(today);from.setDate(from.getDate()-120);await Promise.all(Object.entries(series).map(async ([k,id])=>{try{let url=`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${id}/dados?formato=json&dataInicial=${fmt(from)}&dataFinal=${fmt(today)}`,native=window.Capacitor?.Plugins?.CapacitorHttp;let data;if(native){let r=await native.get({url,connectTimeout:12000,readTimeout:12000});if(r.status!==200)throw Error('HTTP '+r.status);data=typeof r.data==='string'?JSON.parse(r.data):r.data}else{let r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);data=await r.json()}if(!Array.isArray(data))throw Error('Resposta inválida');let q=data.filter(q=>q&&dateValue(q.data)&&String(q.valor??'').trim()!==''&&Number.isFinite(Number(q.valor))).sort((a,b)=>dateValue(b.data)-dateValue(a.data))[0];if(!q)throw Error('Sem registro válido');quotes[k]={value:Number(q.valor),date:q.data};states[k]='online';ok++}catch(e){states[k]='cache';errors.push((names[k]||(k==='tr'?'TR':'IPCA 12m'))+': '+(e.message||'Falha na consulta'))}}));try{localStorage.setItem('quotes',JSON.stringify(quotes))}catch{};$('status').textContent=(ok===Object.keys(series).length?'Banco Central · consulta concluída':ok?'Atualização parcial':'Consulta indisponível')+' · '+new Date().toLocaleString('pt-BR')+(errors.length?' · '+errors.join('; '):'');busy=false;show()}
 
 function num(id){let s=$(id).value.trim();if(!s)return NaN;return Number(s.includes(',')?s.replace(/\./g,'').replace(',','.'):s)}function addMonths(date,m){let a=new Date(date);a.setUTCDate(1);a.setUTCMonth(a.getUTCMonth()+m);let last=new Date(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+1,0)).getUTCDate();a.setUTCDate(Math.min(date.getUTCDate(),last));return a}const day=86400000,ir=d=>d<=180?.225:d<=360?.2:d<=720?.175:.15;
 // Datas em UTC, com início incluído e fim excluído.
@@ -47,19 +63,123 @@ function showCalendar(months) {
 const today = new Date();
 $('start').value = new Date(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())).toISOString().slice(0,10);
 
-function calc(){let t=$('type').value,a=num('initial'),b=$('monthly').value.trim()?num('monthly'):0,n=num('duration'),r=num('rate'),base=t==='pre'?0:num('base'),u=$('unit').value;let start=new Date($("start").valueAsNumber),end=u==='d'?new Date(+start+n*day):addMonths(start,n*(u==='y'?12:1)),days=(end-start)/day;function fail(){ $('calendar').hidden=true; $('error').textContent='Informe valores e taxas válidos. Prazo de 1 dia a 50 anos.';for(let id of ['balance','gain','invested','annual'])$(id).textContent='—';$('chart').innerHTML='';$('details').textContent='—'}if(start.getUTCFullYear()<2001 || +end>Date.UTC(2100,0,1)){
+const savingsCutoff = Date.UTC(2012,4,4);
+const brDate = date => date.toLocaleDateString('pt-BR',{timeZone:'UTC'});
+const monthlyPct = x => (100*x).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4})+'%';
+const manualSavings = new Set();
+function fillSavings(){
+  const sources = [];
+  for(const [id,key,label] of [['tr','tr','TR'],['target','selic','Selic']]){
+    const q=quotes[key];
+    if(manualSavings.has(id)){sources.push(label+' manual'); continue}
+    $(id).value=valid(q)?String(q.value).replace('.',','):'';
+    sources.push(label+(valid(q)?' de '+q.date+(states[key]==='online'?'':' (cache)'):' indisponível'));
+  }
+  $('sources').textContent=sources.join(' · ');
+}
+function savingsRate(selic,tr,old){
+  const interest=old || selic>8.5 ? 0.005 : Math.expm1(Math.log1p(0.7*selic/100)/12);
+  // Composição da TR com a remuneração adicional, em quatro casas percentuais.
+  return Math.round(((1+tr/100)*(1+interest)-1)*1e6)/1e6;
+}
+function savingsBase(date){
+  return date.getUTCDate()>28 ? new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1)) : date;
+}
+function savingsPlan(start,days,lots,selic,tr,legacy){
+  const totals=new Float64Array(days+1), credits=new Map();
+  const currentRate=savingsRate(selic,tr,false), oldRate=savingsRate(selic,tr,true);
+  let first=null, firstRate, firstCredit;
+  for(const [at,value] of lots){
+    if(!value) continue;
+    const date=new Date(+start+at*day), base=savingsBase(date);
+    const rate=(at===0 && legacy) || +date<savingsCutoff ? oldRate : currentRate;
+    let balance=value;
+    if(!first){
+      first=addMonths(base,1);
+      firstRate=rate;
+      firstCredit=value*rate;
+    }
+    for(let m=1;;m++){
+      const offset=(addMonths(base,m)-start)/day;
+      if(offset>days)break;
+      const interest=balance*rate;
+      totals[offset]+=interest;
+      credits.set(offset,(credits.get(offset)||0)+interest);
+      balance+=interest;
+    }
+  }
+  for(let i=1;i<=days;i++) totals[i]+=totals[i-1];
+  return {totals,credits,first,firstRate,firstCredit,currentRate};
+}
+function renderSavings(plan,start,days){
+  const rows=[...plan.credits].sort(([a],[b])=>a-b);
+  $('savingsList').hidden=!rows.length;
+  $('payments').innerHTML=rows.map(([offset,value])=>
+    `<div class="row detail"><span>${brDate(new Date(+start+offset*day))}</span><b>${money(value)}</b></div>`
+  ).join('');
+  $('firstHint').textContent=plan.first>+start+days*day
+    ? 'O prazo termina antes do primeiro aniversário. O rendimento no período é zero.'
+    : 'Cada aporte rende ao completar um mês a partir da sua data-base.';
+  return [
+    ['Taxa mensal do 1º depósito',monthlyPct(plan.firstRate)],
+    ['Primeiro aniversário',brDate(plan.first)],
+    ['Juros do 1º depósito nessa data',money(plan.firstCredit)],
+    ...(plan.firstRate!==plan.currentRate ? [['Depósitos desde 04/05/2012',monthlyPct(plan.currentRate)]]:[]),
+    ['Datas de crédito no prazo',rows.length]
+  ];
+}
+
+function calc(){
+  const saving=$('type').value==='poup';
+  $('firstHint').textContent='';
+  $('savingsList').hidden=true;
+let t=$('type').value,a=num('initial'),b=$('monthly').value.trim()?num('monthly'):0,n=num('duration'),r=saving?num('tr'):num('rate'),base=saving?num('target'):t==='pre'?0:num('base'),u=$('unit').value;let start=new Date($("start").valueAsNumber),end=u==='d'?new Date(+start+n*day):addMonths(start,n*(u==='y'?12:1)),days=(end-start)/day;function fail(){ $('calendar').hidden=true; $('error').textContent='Informe valores e taxas válidos. Prazo de 1 dia a 50 anos.';for(let id of ['balance','gain','invested','annual'])$(id).textContent='—';$('chart').innerHTML='';$('details').textContent='—'}if(start.getUTCFullYear()<2001 || +end>Date.UTC(2100,0,1)){
   fail();
   $('error').textContent='Escolha um período dentro do calendário de 2001 a 2099.';
   return;
 }
+if(saving && (!Number.isFinite(r)||!Number.isFinite(base)||base<0||r<0)){
+  fail();
+  $('error').textContent='Informe a meta Selic anual e a TR mensal. Para simular TR zero, digite 0.';
+  return;
+}
 if(![a,b,n,r,base,days].every(Number.isFinite)||a<0||b<0||a+b<=0||!Number.isInteger(n)||days<1||days>18263||r<0||r>1000||base<=-100||base>1000)return fail();
 const {count,months}=calendar(start,days);
-let daily=x=>Math.expm1(Math.log1p(x)/252),dr=t==='cdb'||t==='lci'?daily(base/100)*r/100:daily(t==='ipca'?(1+base/100)*(1+r/100)-1:t==='selic'?(base+r)/100:r/100);let lots=[[0,a]];for(let m=1;m<=600;m++){let d=(addMonths(start,m)-start)/day;if(d>days)break;lots.push([d,b])}function sim(d,rate=dr,ex=t==='lci'){let invested=0,gross=0,tax=0;for(let [at,v] of lots){if(at>d)break;let age=d-at,p=v*Math.expm1(Math.log1p(rate)*(count[d]-count[at]));invested+=v;gross+=p;if(!ex)tax+=Math.max(0,p)*ir(age)}return {invested,gross,tax,final:invested+gross-tax}}let z=sim(days);if(!Number.isFinite(z.final)||z.invested<=0)return fail();$('error').textContent='';let net=z.gross-z.tax;$('balance').textContent=money(z.final);$('gain').textContent=money(net)+' · '+pct(net/z.invested*100);$('invested').textContent=money(z.invested);let lo=-.999,hi=1000;for(let i=0;i<70;i++){let m=(lo+hi)/2,v=lots.reduce((s,[d,a])=>s+a*Math.pow(1+m,(days-d)/365),0);if(v<z.final)lo=m;else hi=m}$('annual').textContent=lots.some(([d,a])=>a>0&&d<days)?pct((lo+hi)*50):'—';let cdi=key()==='cdi'?base:quotes.cdi?.value,eq='—';if(cdi>0&&net>=0&&lots.some(([d,a])=>a>0&&count[d]<count[days])){let l=0,h=100;for(let i=0;i<55;i++){let m=(l+h)/2;if(sim(days,daily(cdi/100)*m,t!=='lci').final<z.final)l=m;else h=m}eq=pct((l+h)*50)+' do CDI'}
-$('calendar').hidden=false;
-showCalendar(months);
+let daily=x=>Math.expm1(Math.log1p(x)/252),dr=t==='cdb'||t==='lci'?daily(base/100)*r/100:daily(t==='ipca'?(1+base/100)*(1+r/100)-1:t==='selic'?(base+r)/100:r/100);let lots=[[0,a]];for(let m=1;m<=600;m++){let d=(addMonths(start,m)-start)/day;if(d>days)break;lots.push([d,b])}
+const plan=saving?savingsPlan(start,days,lots,base,r,$('legacy').value==='old'):null;
+function sim(d,rate=saving?null:dr,ex=t==='lci'){
+  if(saving && rate===null){
+    let invested=0;
+    for(const [at,v] of lots){if(at>d)break;invested+=v}
+    const gross=plan.totals[d];
+    return {invested,gross,tax:0,final:invested+gross};
+  }
+let invested=0,gross=0,tax=0;for(let [at,v] of lots){if(at>d)break;let age=d-at,p=v*Math.expm1(Math.log1p(rate)*(count[d]-count[at]));invested+=v;gross+=p;if(!ex)tax+=Math.max(0,p)*ir(age)}return {invested,gross,tax,final:invested+gross-tax}}let z=sim(days);if(!Number.isFinite(z.final)||z.invested<=0)return fail();$('error').textContent='';let net=z.gross-z.tax;$('balance').textContent=money(z.final);$('gain').textContent=money(net)+' · '+pct(net/z.invested*100);$('invested').textContent=money(z.invested);let lo=-.999,hi=1000;for(let i=0;i<70;i++){let m=(lo+hi)/2,v=lots.reduce((s,[d,a])=>s+a*Math.pow(1+m,(days-d)/365),0);if(v<z.final)lo=m;else hi=m}$('annual').textContent=lots.some(([d,a])=>a>0&&d<days)?pct((lo+hi)*50):'—';let cdi=key()==='cdi'?base:quotes.cdi?.value,eq='—';if(cdi>0&&(saving?net>0:net>=0)&&lots.some(([d,a])=>a>0&&count[d]<count[days])){let l=0,h=100;for(let i=0;i<55;i++){let m=(l+h)/2;if(sim(days,daily(cdi/100)*m,t!=='lci'&&!saving).final<z.final)l=m;else h=m}eq=pct((l+h)*50)+' do CDI'}
+$('calendar').hidden=saving;
+if(!saving)showCalendar(months);
 $('details').innerHTML=[
   ['Data final',end.toLocaleDateString('pt-BR',{timeZone:'UTC'})],
-  ['Dias corridos',days],['Dias úteis',count[days]],
-['Rendimento bruto',money(z.gross)],['Imposto de Renda',money(z.tax)],['Alíquota efetiva',z.gross>0?pct(z.tax/z.gross*100):'—'],['Rendimento líquido',money(net)],[t==='lci'?'CDB equivalente':'CDI equivalente sem IR',eq]].map(([k,v])=>`<div class="row detail"><span>${k}</span><b>${v}</b></div>`).join('');let pts=Array.from({length:61},(_,i)=>sim(Math.round(days*i/60))),max=Math.max(1,...pts.map(p=>Math.max(p.final,p.invested)))*1.1,x=i=>8+i*304/60,y=v=>130-v/max*120,path=k=>pts.map((p,i)=>(i?'L':'M')+x(i)+' '+y(p[k])).join(' ');$('chart').innerHTML=`<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#43e6a8" stop-opacity=".3"/><stop offset="1" stop-color="#43e6a8" stop-opacity="0"/></linearGradient></defs>${[30,65,100,130].map(y=>`<path d="M8 ${y}H312" stroke="var(--line)" stroke-dasharray="4 4"/>`).join('')}<path d="${path('final')} L312 130 L8 130Z" fill="url(#fill)"/><path d="${path('invested')}" stroke="#8999aa" stroke-dasharray="5 4" fill="none"/><path d="${path('final')}" stroke="var(--green)" stroke-width="2.5" fill="none"/><text x="8" y="145" fill="var(--muted)" font-size="10">Início</text><text x="312" y="145" text-anchor="end" fill="var(--muted)" font-size="10">${days} dias</text>`}
-$('type').onchange=()=>{let t=$('type').value;manual=false;$('rate').value=({cdb:110,lci:90,selic:0,pre:12,ipca:6})[t];$('rateLabel').textContent=({cdb:'% do CDI',lci:'% do CDI',selic:'Spread anual (%)',pre:'Taxa anual (%)',ipca:'Juros reais anuais (%)'})[t];$('baseLabel').textContent=({cdb:'CDI anual (%)',lci:'CDI anual (%)',selic:'Selic anual (%)',ipca:'IPCA 12 meses (%)'})[t]||'';$('baseBox').hidden=t==='pre';show()};$('base').oninput=()=>{manual=true;calc()};document.querySelectorAll('input:not(#base),#unit').forEach(e=>e.addEventListener('input',calc));document.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{$('duration').value=e.dataset.n;$('unit').value=e.dataset.u;calc()});$('refresh').onclick=refresh;$('theme').onclick=()=>document.body.classList.toggle('light');if(matchMedia('(prefers-color-scheme: light)').matches)document.body.classList.add('light');window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(refresh,900000);show();refresh();
+  ['Dias corridos',days],...(saving?renderSavings(plan,start,days):[['Dias úteis',count[days]]]),
+['Rendimento bruto',money(z.gross)],['Imposto de Renda',money(z.tax)],['Alíquota efetiva',z.gross>0?pct(z.tax/z.gross*100):'—'],['Rendimento líquido',money(net)],[saving?'CDB equivalente após IR':t==='lci'?'CDB equivalente':'CDI equivalente sem IR',eq]].map(([k,v])=>`<div class="row detail"><span>${k}</span><b>${v}</b></div>`).join('');const points=saving?[...new Set([0,days,...plan.credits.keys(),...lots.filter(([,v])=>v).map(([at])=>at)])].sort((a,b)=>a-b):Array.from({length:61},(_,i)=>Math.round(days*i/60));
+let pts=points.map(d=>sim(d)),max=Math.max(1,...pts.map(p=>Math.max(p.final,p.invested)))*1.1,x=i=>8+(saving?points[i]/days:i/60)*304,y=v=>130-v/max*120,path=k=>pts.map((p,i)=>saving&&i?'H'+x(i)+'V'+y(p[k]):(i?'L':'M')+x(i)+' '+y(p[k])).join(' ');$('chart').innerHTML=`<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#43e6a8" stop-opacity=".3"/><stop offset="1" stop-color="#43e6a8" stop-opacity="0"/></linearGradient></defs>${[30,65,100,130].map(y=>`<path d="M8 ${y}H312" stroke="var(--line)" stroke-dasharray="4 4"/>`).join('')}<path d="${path('final')} L312 130 L8 130Z" fill="url(#fill)"/><path d="${path('invested')}" stroke="#8999aa" stroke-dasharray="5 4" fill="none"/><path d="${path('final')}" stroke="var(--green)" stroke-width="2.5" fill="none"/><text x="8" y="145" fill="var(--muted)" font-size="10">Início</text><text x="312" y="145" text-anchor="end" fill="var(--muted)" font-size="10">${days} dias</text>`}
+
+$('type').onchange=()=>{
+  const t=$('type').value, saving=t==='poup';
+  $('savings').hidden=$('savingsNote').hidden=!saving;
+  $('regular').hidden=$('regularNote').hidden=saving;
+  if(saving){
+
+
+    show();
+    return;
+  }
+
+  manual=false;
+$('rate').value=({cdb:110,lci:90,selic:0,pre:12,ipca:6})[t];$('rateLabel').textContent=({cdb:'% do CDI',lci:'% do CDI',selic:'Spread anual (%)',pre:'Taxa anual (%)',ipca:'Juros reais anuais (%)'})[t];$('baseLabel').textContent=({cdb:'CDI anual (%)',lci:'CDI anual (%)',selic:'Selic anual (%)',ipca:'IPCA 12 meses (%)'})[t]||'';$('baseBox').hidden=t==='pre';show()};
+for(const id of ['target','tr']){
+  $(id).oninput=()=>{manualSavings.add(id);fillSavings();calc()};
+}
+$('autoRates').onclick=()=>{manualSavings.clear();show();refresh()};
+$('legacy').onchange=calc;
+$('base').oninput=()=>{manual=true;calc()};document.querySelectorAll('input:not(#base):not(#target):not(#tr),#unit').forEach(e=>e.addEventListener('input',calc));document.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{$('duration').value=e.dataset.n;$('unit').value=e.dataset.u;calc()});$('refresh').onclick=refresh;$('theme').onclick=()=>document.body.classList.toggle('light');if(matchMedia('(prefers-color-scheme: light)').matches)document.body.classList.add('light');window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(refresh,900000);show();refresh();
 </script></html>
